@@ -1,0 +1,54 @@
+---
+# Kernel modules required for cntainerd and Kubernetes networking
+rke2_prerequisites_kernel_modules:
+  - overlay
+  - br_netfilter
+  - nf_nat
+  - xt_REDIRECT
+  - xt_owner
+  - xt_conntrack
+  - iptable_nat
+  - iptable_mangle
+  - iptable_raw
+  - ip6table_nat
+  - ip6table_mangle
+
+# Sysctl parameters required for Kubernetes & RKE2
+rke2_prerequisites_sysctl_settings:
+  net.bridge.bridge-nf-call-iptables: 1
+  net.bridge.bridge-nf-call-ip6tables: 1
+  net.ipv4.ip_forward: 1
+  fs.inotify.max_user_watches: 524288
+  fs.inotify.max_user_instances: 512
+
+# Required OS packages
+rke2_prerequisites_packages_debian:
+  - curl
+  - tar
+  - iptables
+  - ufw
+  - open-iscsi
+  - nfs-common
+
+rke2_prerequisites_manage_firewall: true
+rke2_prerequisites_enable_istio: true
+
+rke2_prerequisites_firewall_ports:
+  - 9345/tcp          # RKE2 supervisor API
+  - 6443/tcp          # Kubernetes API
+  - 10250/tcp         # Kubelet metrics
+  - 2379/tcp          # etcd client
+  - 2380/tcp          # etcd peer
+  - 8472/udp          # Canal/Flannel VXLAN CNI
+  - 9099/tcp          # Canal health checks
+  - 30000-32767/tcp   # NodePort range
+  - 30000-32767/udp   # NodePort range
+
+rke2_prerequisites_istio_firewall_ports:
+  - 15012/tcp         # istiod xDS & CA (mTLS)
+  - 15017/tcp         # istiod sidecar injector & validation webhooks
+  - 15008/tcp         # Istio Ambient HBONE mTLS tunnel
+  - 15021/tcp         # Envoy / ztunnel health checks
+
+rke2_prerequisites_pod_cidr: "10.42.0.0/16"
+rke2_prerequisites_service_cidr: "10.43.0.0/16"

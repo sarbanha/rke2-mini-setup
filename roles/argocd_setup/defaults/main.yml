@@ -1,0 +1,10 @@
+---
+argocd_setup_servers_group: "rke2_servers"
+argocd_setup_chart_version: "7.7.10"
+argocd_setup_namespace: "argocd"
+
+# GitOps repository registration
+argocd_setup_repo_url: "https://github.com"
+argocd_setup_repo_private: false
+argocd_setup_repo_username: ""
+argocd_setup_repo_token: ""

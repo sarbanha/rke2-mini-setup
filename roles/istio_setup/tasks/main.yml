@@ -1,0 +1,18 @@
+---
+- name: Verify GitOps Application CRD exists before deploying Istio
+  ansible.builtin.command: >
+    /var/lib/rancher/rke2/bin/kubectl
+    --kubeconfig /etc/rancher/rke2/rke2.yaml
+    get crd applications.argoproj.io
+  register: istio_setup_crd_check
+  changed_when: false
+  when: inventory_hostname == groups[istio_setup_servers_group][0]
+
+- name: Deploy Istio GitOps manifests via RKE2 auto-deploy directory
+  ansible.builtin.template:
+    src: istio-applications.yml.j2
+    dest: /var/lib/rancher/rke2/server/manifests/istio-gitops.yml
+    owner: root
+    group: root
+    mode: "0600"
+  when: inventory_hostname == groups[istio_setup_servers_group][0]

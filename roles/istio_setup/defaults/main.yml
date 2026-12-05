@@ -1,0 +1,12 @@
+---
+istio_setup_servers_group: "rke2_servers"
+istio_setup_controller_namespace: "argocd"
+istio_setup_namespace: "istio-system"
+
+# Pinned Istio version
+istio_setup_version: "1.24.2"
+
+# Git repository & path holding custom Istio manifests (Gateways, VirtualServices, PeerAuthentication)
+istio_setup_repo_url: "https://github.com"
+istio_setup_repo_branch: "main"
+istio_setup_manifests_path: "clusters/prod/istio-config"

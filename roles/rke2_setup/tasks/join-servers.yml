@@ -1,0 +1,22 @@
+---
+- name: Render secondary server config.yaml
+  ansible.builtin.template:
+    src: server-config.yml.j2
+    dest: /etc/rancher/rke2/config.yaml
+    owner: root
+    group: root
+    mode: "0600"
+  notify: Restart rke2-server
+
+- name: Join secondary servers one by one to prevent etcd race conditions
+  ansible.builtin.systemd:
+    name: rke2-server
+    state: started
+    enabled: true
+  throttle: 1
+
+- name: Wait for Kubernetes API port 6443 on secondary servers
+  ansible.builtin.wait_for:
+    port: 6443
+    host: 127.0.0.1
+    timeout: 300

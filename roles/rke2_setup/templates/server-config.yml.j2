@@ -1,0 +1,28 @@
+# Managed by Ansible - do not edit manually
+{% if inventory_hostname != groups[rke2_setup_servers_group][0] %}
+server: https://{{ rke2_setup_api_endpoint }}:9345
+token: {{ hostvars[groups[rke2_setup_servers_group][0]]['rke2_setup_cluster_token'] }}
+{% endif %}
+tls-san:
+{% for san in rke2_setup_tls_sans | unique %}
+  - {{ san }}
+{% endfor %}
+cluster-cidr: {{ rke2_setup_pod_cidr }}
+service-cidr: {{ rke2_setup_service_cidr }}
+cni: {{ rke2_setup_cni }}
+write-kubeconfig-mode: "0640"
+{% if rke2_setup_disable_components | length > 0 %}
+disable:
+{% for item in rke2_setup_disable_components %}
+  - {{ item }}
+{% endfor %}
+{% endif %}
+{% if rke2_setup_server_taints | length > 0 %}
+node-taint:
+{% for taint in rke2_setup_server_taints %}
+  - {{ taint }}
+{% endfor %}
+{% endif %}
+{% if rke2_setup_extra_server_config | length > 0 %}
+{{ rke2_setup_extra_server_config | to_nice_yaml }}
+{% endif %}

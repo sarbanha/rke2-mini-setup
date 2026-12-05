@@ -1,0 +1,14 @@
+---
+galaxy_info:
+  author: DevOps/CloudOps
+  description: Configure OS prerequisites for Rancher RKE2 Kubernetes nodes
+  license: Proprietary
+  min_ansible_version: "2.15"
+  platforms:
+    - name: Debian
+      versions:
+        - bookworm
+        - trixie
+collections:
+  - ansible.posix
+  - community.general

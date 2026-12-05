@@ -1,0 +1,6 @@
+# Managed by Ansible - do not edit manually
+server: https://{{ rke2_setup_api_endpoint }}:9345
+token: {{ hostvars[groups[rke2_setup_servers_group][0]]['rke2_setup_cluster_token'] }}
+{% if rke2_setup_extra_agent_config | length > 0 %}
+{{ rke2_setup_extra_agent_config | to_nice_yaml }}
+{% endif %}

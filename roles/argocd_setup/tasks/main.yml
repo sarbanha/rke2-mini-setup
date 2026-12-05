@@ -1,0 +1,30 @@
+---
+- name: Ensure RKE2 auto-deploy manifests directory exists
+  ansible.builtin.file:
+    path: /var/lib/rancher/rke2/server/manifests
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  when: inventory_hostname == groups[argocd_setup_servers_group][0]
+
+- name: Deploy ArgoCD via RKE2 native HelmChart manifest
+  ansible.builtin.template:
+    src: argocd-helmchart.yml.j2
+    dest: /var/lib/rancher/rke2/server/manifests/argocd.yaml
+    owner: root
+    group: root
+    mode: "0600"
+  when: inventory_hostname == groups[argocd_setup_servers_group][0]
+
+- name: Wait for ArgoCD Application CRD to be registered
+  ansible.builtin.command: >
+    /var/lib/rancher/rke2/bin/kubectl
+    --kubeconfig /etc/rancher/rke2/rke2.yaml
+    get crd applications.argoproj.io
+  register: argocd_setup_crd_check
+  until: argocd_setup_crd_check.rc == 0
+  retries: 30
+  delay: 10
+  changed_when: false
+  when: inventory_hostname == groups[argocd_setup_servers_group][0]

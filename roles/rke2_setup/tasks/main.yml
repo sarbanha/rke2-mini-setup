@@ -1,0 +1,32 @@
+---
+- name: Validate odd number of server nodes for etcd quorum
+  ansible.builtin.assert:
+    that:
+      - groups[rke2_setup_servers_group] | length is odd
+    fail_msg: "RKE2 HA requires an odd number of server nodes (1, 3, or 5) for etcd quorum."
+  run_once: true
+
+- name: Ensure /etc/rancher/rke2 directory exists
+  ansible.builtin.file:
+    path: /etc/rancher/rke2
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Install RKE2 binaries on all nodes
+  ansible.builtin.include_tasks: install.yml
+
+- name: Bootstrap primary RKE2 server node
+  ansible.builtin.include_tasks: bootstrap-server.yml
+  when: inventory_hostname == groups[rke2_setup_servers_group][0]
+
+- name: Join secondary RKE2 server nodes
+  ansible.builtin.include_tasks: join-servers.yml
+  when:
+    - inventory_hostname in groups[rke2_setup_servers_group]
+    - inventory_hostname != groups[rke2_setup_servers_group][0]
+
+- name: Join RKE2 agent (worker) nodes
+  ansible.builtin.include_tasks: join-agents.yml
+  when: inventory_hostname in groups[rke2_setup_agents_group]

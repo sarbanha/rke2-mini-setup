@@ -1,0 +1,13 @@
+all:
+  children:
+    rke2_cluster:
+      children:
+        rke2_servers:
+          hosts:
+            k8s-cp-01: { ansible_host: 10.0.1.11 }
+            k8s-cp-02: { ansible_host: 10.0.1.12 }
+            k8s-cp-03: { ansible_host: 10.0.1.13 }
+        rke2_agents:
+          hosts:
+            k8s-wk-01: { ansible_host: 10.0.2.21 }
+            k8s-wk-02: { ansible_host: 10.0.2.22 }

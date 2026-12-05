@@ -1,0 +1,28 @@
+# Ansible local config & runtime artifacts
+ansible.cfg
+
+# Locally installed Galaxy roles & collections
+collections/
+
+# Python & virtual environments
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.molecule/
+
+# macOS & OS metadata
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+__MACOSX/
+
+# IDE & editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~

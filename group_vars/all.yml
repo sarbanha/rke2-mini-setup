@@ -1,0 +1,15 @@
+---
+# RKE2 Cluster Version & HA API Endpoint
+rke2_setup_version: "v1.31.4+rke2r1"
+rke2_setup_api_endpoint: "10.0.1.10"
+
+# Cluster Networking CIDRs (shared with rke2_prerequisites so firewall rules stay aligned)
+rke2_setup_pod_cidr: "10.42.0.0/16"
+rke2_setup_service_cidr: "10.43.0.0/16"
+rke2_prerequisites_pod_cidr: "{{ rke2_setup_pod_cidr }}"
+rke2_prerequisites_service_cidr: "{{ rke2_setup_service_cidr }}"
+
+# ArgoCD & Istio GitOps Settings
+argocd_setup_repo_url: "https://github.com"
+istio_setup_repo_url: "https://github.com"
+istio_setup_manifests_path: "clusters/prod/istio-config"

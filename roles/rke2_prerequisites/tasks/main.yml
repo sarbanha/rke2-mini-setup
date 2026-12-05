@@ -1,0 +1,84 @@
+---
+- name: Install required OS packages
+  ansible.builtin.apt:
+    name: "{{ rke2_prerequisites_packages_debian }}"
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+  when: ansible_os_family == "Debian"
+
+- name: Disable swap immediately
+  ansible.builtin.command: swapoff -a
+  when: ansible_swaptotal_mb > 0
+  changed_when: true
+
+- name: Remove swap entries from /etc/fstab
+  ansible.builtin.replace:
+    path: /etc/fstab
+    regexp: '^([^#].*?\sswap\s+sw\s+.*)$'
+    replace: '# \1'
+
+- name: Persist required kernel modules across reboots
+  ansible.builtin.copy:
+    dest: /etc/modules-load.d/rke2.conf
+    content: |
+      {% for mod in rke2_prerequisites_kernel_modules %}
+      {{ mod }}
+      {% endfor %}
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Load required kernel modules immediately
+  community.general.modprobe:
+    name: "{{ item }}"
+    state: present
+  loop: "{{ rke2_prerequisites_kernel_modules }}"
+
+- name: Apply sysctl settings for Kubernetes networking
+  ansible.posix.sysctl:
+    name: "{{ item.key }}"
+    value: "{{ item.value }}"
+    sysctl_file: /etc/sysctl.d/90-rke2.conf
+    sysctl_set: true
+    state: present
+    reload: true
+  loop: "{{ rke2_prerequisites_sysctl_settings | dict2items }}"
+
+- name: Check if NetworkManager is installed
+  ansible.builtin.service_facts:
+
+- name: Prevent NetworkManager from interfering with CNI interfaces
+  ansible.builtin.copy:
+    dest: /etc/NetworkManager/conf.d/rke2-canal.conf
+    content: |
+      [keyfile]
+      unmanaged-devices=interface-name:cali*;interface-name:flannel*
+    owner: root
+    group: root
+    mode: "0644"
+  when: "'NetworkManager.service' in ansible_facts.services"
+  notify: Reload NetworkManager
+
+- name: Configure UFW
+  ansible.builtin.include_tasks: firewall_ufw.yml
+  when:
+    - rke2_prerequisites_manage_firewall | bool
+    - ansible_os_family == "Debian"
+
+- name: Merge Istio firewall ports when Istio is enabled
+  ansible.builtin.set_fact:
+    rke2_prerequisites_firewall_ports: "{{ rke2_prerequisites_firewall_ports + rke2_prerequisites_istio_firewall_ports }}"
+  when: rke2_prerequisites_enable_istio | bool
+
+- name: Ensure RKE2 CNI directories exist for istio-cni
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  loop:
+    - /opt/cni/bin
+    - /var/lib/rancher/rke2/agent/etc/cni/net.d
+  when: rke2_prerequisites_enable_istio | bool

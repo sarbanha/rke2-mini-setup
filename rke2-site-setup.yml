@@ -1,0 +1,9 @@
+---
+- name: Provision RKE2 HA Cluster on Debian 12
+  hosts: rke2_cluster
+  become: true
+  roles:
+    - role: rke2_prerequisites
+    - role: rke2_setup
+    - role: argocd_setup
+    - role: istio_setup
