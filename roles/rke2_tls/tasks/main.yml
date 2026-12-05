@@ -1,0 +1,160 @@
+---
+- name: Generate Root CA, Server CA, and Client CA locally on controller
+  run_once: true
+  block:
+    - name: Ensure local CA directory exists
+      ansible.builtin.file:
+        path: "{{ rke2_tls_local_ca_dir }}"
+        state: directory
+        mode: "0700"
+      delegate_to: localhost
+      become: false
+
+    - name: Generate Root CA private key
+      community.crypto.openssl_privatekey:
+        path: "{{ rke2_tls_local_ca_dir }}/root-ca.key"
+        size: 4096
+        mode: "0600"
+      delegate_to: localhost
+      become: false
+
+    - name: Generate Root CA CSR
+      community.crypto.openssl_csr_pipe:
+        privatekey_path: "{{ rke2_tls_local_ca_dir }}/root-ca.key"
+        common_name: "{{ rke2_tls_root_ca_cn }}"
+        use_common_name_for_san: false
+        basic_constraints:
+          - "CA:TRUE"
+        basic_constraints_critical: true
+        key_usage:
+          - keyCertSign
+          - cRLSign
+        key_usage_critical: true
+      register: rke2_tls_root_csr
+      delegate_to: localhost
+      become: false
+
+    - name: Self-sign Root CA certificate
+      community.crypto.x509_certificate:
+        path: "{{ rke2_tls_local_ca_dir }}/root-ca.crt"
+        csr_content: "{{ rke2_tls_root_csr.csr }}"
+        privatekey_path: "{{ rke2_tls_local_ca_dir }}/root-ca.key"
+        provider: selfsigned
+        selfsigned_not_after: "+{{ rke2_tls_ca_days }}d"
+        mode: "0644"
+      delegate_to: localhost
+      become: false
+
+    - name: Generate separate Server CA and Client CA private keys
+      community.crypto.openssl_privatekey:
+        path: "{{ rke2_tls_local_ca_dir }}/{{ item }}.key"
+        size: 4096
+        mode: "0600"
+      loop:
+        - server-ca
+        - client-ca
+      delegate_to: localhost
+      become: false
+
+    - name: Generate CSRs for Server CA and Client CA
+      community.crypto.openssl_csr_pipe:
+        privatekey_path: "{{ rke2_tls_local_ca_dir }}/{{ item }}.key"
+        common_name: "rke2-{{ item }}"
+        use_common_name_for_san: false
+        basic_constraints:
+          - "CA:TRUE"
+          - "pathlen:0"
+        basic_constraints_critical: true
+        key_usage:
+          - keyCertSign
+          - cRLSign
+        key_usage_critical: true
+      loop:
+        - server-ca
+        - client-ca
+      register: rke2_tls_sub_csrs
+      delegate_to: localhost
+      become: false
+
+    - name: Sign Server CA and Client CA with Root CA
+      community.crypto.x509_certificate:
+        path: "{{ rke2_tls_local_ca_dir }}/{{ item.item }}.crt"
+        csr_content: "{{ item.csr }}"
+        provider: ownca
+        ownca_path: "{{ rke2_tls_local_ca_dir }}/root-ca.crt"
+        ownca_privatekey_path: "{{ rke2_tls_local_ca_dir }}/root-ca.key"
+        ownca_not_after: "+{{ rke2_tls_ca_days }}d"
+        mode: "0644"
+      loop: "{{ rke2_tls_sub_csrs.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+      delegate_to: localhost
+      become: false
+
+- name: Distribute CAs and sign API Server TLS certificates on RKE2 servers
+  when: inventory_hostname in groups[rke2_tls_servers_group]
+  block:
+    - name: Ensure RKE2 TLS directory exists
+      ansible.builtin.file:
+        path: "{{ rke2_tls_dir }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0700"
+
+    - name: Copy Server CA and Client CA certificates and keys to control-plane nodes
+      ansible.builtin.copy:
+        src: "{{ rke2_tls_local_ca_dir }}/{{ item.file }}"
+        dest: "{{ rke2_tls_dir }}/{{ item.file }}"
+        owner: root
+        group: root
+        mode: "{{ item.mode }}"
+      loop:
+        - { file: "server-ca.crt", mode: "0644" }
+        - { file: "server-ca.key", mode: "0600" }
+        - { file: "client-ca.crt", mode: "0644" }
+        - { file: "client-ca.key", mode: "0600" }
+
+    - name: Generate API server TLS private key
+      community.crypto.openssl_privatekey:
+        path: "{{ rke2_tls_dir }}/serving-kube-apiserver.key"
+        size: 2048
+        owner: root
+        group: root
+        mode: "0600"
+
+    - name: Generate API server TLS CSR
+      community.crypto.openssl_csr_pipe:
+        privatekey_path: "{{ rke2_tls_dir }}/serving-kube-apiserver.key"
+        common_name: "kube-apiserver"
+        subject_alt_name: "{{ rke2_tls_server_sans }}"
+        key_usage:
+          - digitalSignature
+          - keyEncipherment
+        extended_key_usage:
+          - serverAuth
+      register: rke2_tls_apiserver_csr
+
+    - name: Generate API server TLS CSR
+      community.crypto.openssl_csr_pipe:
+        privatekey_path: "{{ rke2_tls_dir }}/serving-kube-apiserver.key"
+        common_name: "kube-apiserver"
+        subject_alt_name: "{{ rke2_tls_computed_sans }}"
+        key_usage:
+          - digitalSignature
+          - keyEncipherment
+        extended_key_usage:
+          - serverAuth
+      register: rke2_tls_apiserver_csr
+
+    - name: Sign API server TLS certificate with Server CA
+      community.crypto.x509_certificate:
+        path: "{{ rke2_tls_dir }}/serving-kube-apiserver.crt"
+        csr_content: "{{ rke2_tls_apiserver_csr.csr }}"
+        provider: ownca
+        ownca_path: "{{ rke2_tls_dir }}/server-ca.crt"
+        ownca_privatekey_path: "{{ rke2_tls_dir }}/server-ca.key"
+        ownca_not_after: "+{{ rke2_tls_server_cert_days }}d"
+        owner: root
+        group: root
+        mode: "0644"

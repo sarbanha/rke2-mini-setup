@@ -1,8 +1,11 @@
 # Ansible local config & runtime artifacts
 ansible.cfg
+*.retry
+.ansible/
 
 # Locally installed Galaxy roles & collections
 collections/
+roles/*/tests/output/
 
 # Python & virtual environments
 __pycache__/
@@ -26,3 +29,7 @@ __MACOSX/
 *.swp
 *.swo
 *~
+
+generated-kubeconfigs/
+generated-ca/
+generated-kubeconfigs/

@@ -1,0 +1,63 @@
+---
+- name: Query existing managed break-glass admin ClusterRoleBindings
+  kubernetes.core.k8s_info:
+    api_version: rbac.authorization.k8s.io/v1
+    kind: ClusterRoleBinding
+    label_selectors:
+      - app.kubernetes.io/managed-by=rke2-admins
+    kubeconfig: "{{ rke2_admins_kubeconfig }}"
+  register: rke2_admins_existing_bindings_raw
+  delegate_to: "{{ groups[rke2_admins_servers_group][0] }}"
+  become: true
+  run_once: true
+
+- name: Compute active vs. stale ClusterRoleBinding names
+  ansible.builtin.set_fact:
+    rke2_admins_desired_bindings: "{{ rke2_admins_users | map('regex_replace', '^(.*)$', 'rke2-admin-\\1') | list }}"
+    rke2_admins_existing_bindings: "{{ rke2_admins_existing_bindings_raw.resources | map(attribute='metadata.name') | list }}"
+  run_once: true
+
+- name: Revoke ClusterRoleBindings for removed admins
+  kubernetes.core.k8s:
+    api_version: rbac.authorization.k8s.io/v1
+    kind: ClusterRoleBinding
+    name: "{{ item }}"
+    state: absent
+    kubeconfig: "{{ rke2_admins_kubeconfig }}"
+  loop: "{{ rke2_admins_existing_bindings | difference(rke2_admins_desired_bindings) }}"
+  delegate_to: "{{ groups[rke2_admins_servers_group][0] }}"
+  become: true
+  run_once: true
+
+- name: Remove local certificate directories for revoked admins
+  ansible.builtin.file:
+    path: "{{ rke2_admins_output_dir }}/{{ item | regex_replace('^rke2-admin-', '') }}"
+    state: absent
+  loop: "{{ rke2_admins_existing_bindings | difference(rke2_admins_desired_bindings) }}"
+  delegate_to: localhost
+  become: false
+  run_once: true
+
+- name: Apply ClusterRoleBinding for each active break-glass admin
+  kubernetes.core.k8s:
+    state: present
+    kubeconfig: "{{ rke2_admins_kubeconfig }}"
+    resource_definition:
+      apiVersion: rbac.authorization.k8s.io/v1
+      kind: ClusterRoleBinding
+      metadata:
+        name: "rke2-admin-{{ item }}"
+        labels:
+          app.kubernetes.io/managed-by: rke2-admins
+      subjects:
+        - kind: User
+          name: "{{ item }}"
+          apiGroup: rbac.authorization.k8s.io
+      roleRef:
+        kind: ClusterRole
+        name: "{{ rke2_admins_cluster_role }}"
+        apiGroup: rbac.authorization.k8s.io
+  loop: "{{ rke2_admins_users }}"
+  delegate_to: "{{ groups[rke2_admins_servers_group][0] }}"
+  become: true
+  run_once: true

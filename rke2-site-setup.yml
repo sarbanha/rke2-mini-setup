@@ -4,6 +4,8 @@
   become: true
   roles:
     - role: rke2_prerequisites
+    - role: rke2_tls
     - role: rke2_setup
+    - role: rke2_rbac_admins
     - role: argocd_setup
     - role: istio_setup

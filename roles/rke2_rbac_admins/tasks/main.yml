@@ -1,0 +1,18 @@
+---
+- name: Ensure RKE2 auto-deploy manifests directory exists
+  ansible.builtin.file:
+    path: "{{ rke2_rbac_admins_manifests_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  when: inventory_hostname == groups[rke2_rbac_admins_servers_group][0]
+
+- name: Deploy Break-Glass Admins ClusterRoleBinding manifest
+  ansible.builtin.template:
+    src: cluster-admins-rbac.yml.j2
+    dest: "{{ rke2_rbac_admins_manifests_dir }}/cluster-admins-rbac.yml"
+    owner: root
+    group: root
+    mode: "0600"
+  when: inventory_hostname == groups[rke2_rbac_admins_servers_group][0]

@@ -1,0 +1,28 @@
+---
+rke2_tls_servers_group: "rke2_servers"
+rke2_tls_dir: "/var/lib/rancher/rke2/server/tls"
+
+# Local controller storage for CA keypairs (ensure generated-ca/ is in .gitignore)
+rke2_tls_local_ca_dir: "{{ playbook_dir }}/generated-ca"
+rke2_tls_root_ca_cn: "RKE2-Cluster-Root-CA"
+rke2_tls_ca_days: 3650
+
+# API Server serving certificate settings
+rke2_tls_api_endpoint: "{{ rke2_setup_api_endpoint }}"
+rke2_tls_server_cert_days: 365
+rke2_tls_extra_sans: []
+
+# Default SAN list for kube-apiserver (evaluated lazily per server host)
+rke2_tls_server_sans: >-
+  {{
+    ([
+      'DNS:kubernetes',
+      'DNS:kubernetes.default',
+      'DNS:kubernetes.default.svc',
+      'DNS:kubernetes.default.svc.cluster.local',
+      'IP:127.0.0.1',
+      'IP:10.43.0.1',
+      'IP:' + ansible_default_ipv4.address,
+      ('IP:' + rke2_tls_api_endpoint) if (rke2_tls_api_endpoint is match('^(\d{1,3}\.){3}\d{1,3}$')) else ('DNS:' + rke2_tls_api_endpoint)
+    ] + rke2_tls_extra_sans) | unique
+  }}

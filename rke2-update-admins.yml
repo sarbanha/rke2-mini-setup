@@ -1,0 +1,7 @@
+---
+- name: Issue or Rotate Break-Glass Admin Certificates and Sync Cluster RBAC
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  roles:
+    - role: rke2_admins
