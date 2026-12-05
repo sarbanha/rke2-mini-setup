@@ -10,6 +10,6 @@ rke2_prerequisites_pod_cidr: "{{ rke2_setup_pod_cidr }}"
 rke2_prerequisites_service_cidr: "{{ rke2_setup_service_cidr }}"
 
 # ArgoCD & Istio GitOps Settings
-argocd_setup_repo_url: "https://github.com"
-istio_setup_repo_url: "https://github.com"
+argocd_setup_repo_url: "https://github.com/OWNER/REPOSITORY.git"
+istio_setup_repo_url: "https://github.com/OWNER/REPOSITORY.git"
 istio_setup_manifests_path: "clusters/prod/istio-config"

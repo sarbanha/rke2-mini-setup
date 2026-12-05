@@ -1,4 +1,4 @@
 ---
 rke2_rbac_admins_servers_group: "rke2_servers"
-rke2_rbac_admins_group_name: "admins"
+rke2_rbac_admins_group_name: "rke2-cluster-admins"
 rke2_rbac_admins_manifests_dir: "/var/lib/rancher/rke2/server/manifests"

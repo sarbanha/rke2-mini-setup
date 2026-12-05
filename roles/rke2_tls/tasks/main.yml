@@ -135,18 +135,6 @@
           - serverAuth
       register: rke2_tls_apiserver_csr
 
-    - name: Generate API server TLS CSR
-      community.crypto.openssl_csr_pipe:
-        privatekey_path: "{{ rke2_tls_dir }}/serving-kube-apiserver.key"
-        common_name: "kube-apiserver"
-        subject_alt_name: "{{ rke2_tls_computed_sans }}"
-        key_usage:
-          - digitalSignature
-          - keyEncipherment
-        extended_key_usage:
-          - serverAuth
-      register: rke2_tls_apiserver_csr
-
     - name: Sign API server TLS certificate with Server CA
       community.crypto.x509_certificate:
         path: "{{ rke2_tls_dir }}/serving-kube-apiserver.crt"

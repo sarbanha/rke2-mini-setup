@@ -7,7 +7,7 @@
 
 - name: Download RKE2 install script
   ansible.builtin.get_url:
-    url: https://rke2.io
+    url: https://get.rke2.io
     dest: /tmp/install-rke2.sh
     mode: "0700"
   when: rke2_setup_installed_version.rc != 0 or (rke2_setup_version not in rke2_setup_installed_version.stdout)
@@ -15,8 +15,9 @@
 - name: Install RKE2 ({{ rke2_setup_version }})
   ansible.builtin.command: /tmp/install-rke2.sh
   environment:
-    INSTALL_rke2_setup_VERSION: "{{ rke2_setup_version }}"
-    INSTALL_rke2_setup_TYPE: "{{ 'server' if inventory_hostname in groups[rke2_setup_servers_group] else 'agent' }}"
+    INSTALL_RKE2_VERSION: "{{ rke2_setup_version }}"
+    INSTALL_RKE2_TYPE: "{{ 'server' if inventory_hostname in groups[rke2_setup_servers_group] else 'agent' }}"
+  register: rke2_setup_install_result
   when: rke2_setup_installed_version.rc != 0 or (rke2_setup_version not in rke2_setup_installed_version.stdout)
   changed_when: rke2_setup_install_result.rc == 0
   notify:

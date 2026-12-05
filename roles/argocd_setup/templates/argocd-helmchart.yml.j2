@@ -26,7 +26,7 @@ metadata:
   name: argocd
   namespace: kube-system
 spec:
-  repo: https://github.io
+  repo: https://argoproj.github.io/argo-helm
   chart: argo-cd
   version: {{ argocd_setup_chart_version }}
   targetNamespace: {{ argocd_setup_namespace }}

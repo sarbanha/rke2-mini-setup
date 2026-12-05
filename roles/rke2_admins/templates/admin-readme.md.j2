@@ -8,9 +8,9 @@ These credentials authenticate directly against `kube-apiserver` using mutual TL
 
 ## Included Files
 
-* **`{{ item }}.kubeconfig`**: Ready-to-use `kubeconfig` with embedded cluster CA, client certificate, and private key.
-* **`{{ item }}.crt`**: Your signed X.509 client certificate (`CN={{ item }}`, `O={{ rke2_admins_rbac_group }}`, valid for **{{ rke2_admins_cert_days }} days**).
-* **`{{ item }}.key`**: Your private key (**keep confidential—never commit to Git or share**).
+* **`{{ item }}-admins.kubeconfig`**: Ready-to-use `kubeconfig` with embedded cluster CA, client certificate, and private key.
+* **`{{ item }}-admins.crt`**: Your signed X.509 client certificate (`CN={{ item }}`, `O={{ rke2_admins_rbac_group }}`, valid for **{{ rke2_admins_cert_days }} days**).
+* **`{{ item }}-admins.key`**: Your private key (**keep confidential—never commit to Git or share**).
 
 ---
 
@@ -19,13 +19,13 @@ These credentials authenticate directly against `kube-apiserver` using mutual TL
 ### Option 1: One-Off Emergency Commands (Recommended)
 Pass `--kubeconfig` directly without altering your default `~/.kube/config`:
 ```bash
-kubectl --kubeconfig ./{{ item }}.kubeconfig get nodes
-kubectl --kubeconfig ./{{ item }}.kubeconfig get pods -A
+kubectl --kubeconfig ./{{ item }}-admins.kubeconfig get nodes
+kubectl --kubeconfig ./{{ item }}-admins.kubeconfig get pods -A
 ```
 
 ### Option 2: Set via Environment Variable for a Terminal Session
 ```bash
-export KUBECONFIG=\$(pwd)/{{ item }}.kubeconfig
+export KUBECONFIG=\$(pwd)/{{ item }}-admins.kubeconfig
 kubectl get nodes
 ```
 
@@ -33,12 +33,12 @@ kubectl get nodes
 Add this break-glass context alongside your normal OIDC context so you can switch quickly:
 ```bash
 cp ~/.kube/config ~/.kube/config.bak
-KUBECONFIG=~/.kube/config:./{{ item }}.kubeconfig kubectl config view --flatten > ~/.kube/config.tmp
+KUBECONFIG=~/.kube/config:./{{ item }}-admins.kubeconfig kubectl config view --flatten > ~/.kube/config.tmp
 mv ~/.kube/config.tmp ~/.kube/config
 chmod 600 ~/.kube/config
 
 # Switch to break-glass context when SSO is down:
-kubectl config use-context {{ rke2_admins_cluster_name }}
+kubectl config use-context {{ rke2_admins_cluster_name }}-admins
 
 # Switch back to normal context after recovery:
 kubectl config use-context <your-normal-oidc-context>

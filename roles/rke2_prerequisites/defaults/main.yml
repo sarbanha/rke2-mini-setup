@@ -29,6 +29,8 @@ rke2_prerequisites_packages_debian:
   - ufw
   - open-iscsi
   - nfs-common
+  - python3-kubernetes
+  - apparmor
 
 rke2_prerequisites_manage_firewall: true
 rke2_prerequisites_enable_istio: true

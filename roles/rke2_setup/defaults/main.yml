@@ -1,8 +1,8 @@
 ---
 rke2_setup_version: "v1.31.4+rke2r1"
 
-rke2_setup_servers_group: "rke2_setup_servers"
-rke2_setup_agents_group: "rke2_setup_agents"
+rke2_setup_servers_group: "rke2_servers"
+rke2_setup_agents_group: "rke2_agents"
 
 rke2_setup_api_endpoint: "{{ hostvars[groups[rke2_setup_servers_group][0]]['ansible_default_ipv4']['address'] }}"
 

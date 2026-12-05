@@ -58,7 +58,7 @@
 
     - name: Generate or ensure private key exists for each admin
       community.crypto.openssl_privatekey:
-        path: "{{ rke2_admins_output_dir }}/{{ item }}/{{ item }}-breakglass.key"
+        path: "{{ rke2_admins_output_dir }}/{{ item }}/{{ item }}-admins.key"
         size: 2048
         mode: "0600"
       loop: "{{ rke2_admins_users }}"
@@ -67,8 +67,8 @@
 
     - name: Generate CSR for each admin (CN=username, O=RBAC-group)
       community.crypto.openssl_csr_pipe:
-        privatekey_path: "{{ rke2_admins_output_dir }}/{{ item }}/{{ item }}-breakglass.key"
-        common_name: "{{ item }}-breakglass"
+        privatekey_path: "{{ rke2_admins_output_dir }}/{{ item }}/{{ item }}-admins.key"
+        common_name: "{{ item }}"
         organization_name: "{{ rke2_admins_rbac_group }}"
         key_usage:
           - digitalSignature
@@ -82,7 +82,7 @@
 
     - name: Sign or rotate admin client certificates using local Client CA
       community.crypto.x509_certificate:
-        path: "{{ rke2_admins_output_dir }}/{{ item.item }}/{{ item.item }}-breakglass.crt"
+        path: "{{ rke2_admins_output_dir }}/{{ item.item }}/{{ item.item }}-admins.crt"
         csr_content: "{{ item.csr }}"
         provider: ownca
         ownca_path: "{{ rke2_admins_client_ca_cert }}"
@@ -99,7 +99,7 @@
     - name: Render individual kubeconfig file for each admin
       ansible.builtin.template:
         src: admins-kubeconfig.yml.j2
-        dest: "{{ rke2_admins_output_dir }}/{{ item }}/{{ item }}-breakglass.kubeconfig"
+        dest: "{{ rke2_admins_output_dir }}/{{ item }}/{{ item }}-admins.kubeconfig"
         mode: "0600"
       loop: "{{ rke2_admins_users }}"
       delegate_to: localhost

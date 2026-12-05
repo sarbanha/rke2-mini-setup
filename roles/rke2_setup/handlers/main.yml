@@ -3,12 +3,12 @@
   ansible.builtin.systemd:
     name: rke2-server
     state: restarted
-  when: inventory_hostname in groups[rke2_servers_group]
+  when: inventory_hostname in groups[rke2_setup_servers_group]
   throttle: 1
 
 - name: Restart rke2-agent
   ansible.builtin.systemd:
     name: rke2-agent
     state: restarted
-  when: inventory_hostname in groups[rke2_agents_group]
+  when: inventory_hostname in groups[rke2_setup_agents_group]
   throttle: 1

@@ -14,7 +14,7 @@ Executes six sequential roles across your cluster:
 2. **`rke2_tls`:** Generates a custom Root CA, separate Server CA and Client CA intermediates locally on the Ansible controller, and signs the API server serving certificates (`serving-kube-apiserver.crt`) before RKE2 initializes.
 3. **`rke2_setup`:** Installs pinned RKE2 binaries, disables the built-in NGINX ingress controller (leaving ports `80`/`443` free for Istio), bootstraps the primary control-plane node, and sequentially joins secondary servers and worker agents.
 4. **`rke2_rbac_admins`:** Deploys the baseline break-glass admins RBAC configuration onto the cluster during bootstrap.
-5. **`argocd_setup`:** Deploys ArgoCD via RKE2's built-in Helm Controller, registers your Git repository credentials, and waits until the `applications.argoproj.io` CRD is active.
+5. **`argocd_setup`:** Deploys ArgoCD via RKE2's built-in Helm Controller, optionally registers credentials for a private Git repository, and waits until the `applications.argoproj.io` CRD is active.
 6. **`istio_setup`:** Deploys `istio-base`, `istio-cni` (configured for RKE2's CNI paths), `istiod`, and continuously syncs your custom Istio manifests (`Gateway`, `VirtualService`, `PeerAuthentication`) from Git.
 
 ### 2. Break-Glass Admin Certificate & RBAC Management (`rke2-update-admins.yml`)
@@ -36,7 +36,7 @@ Runs **`rke2_admins`** locally on your Ansible controller to:
 * **OS:** Debian 12 (Bookworm)
 * **Control Plane (`rke2_servers`):** Must contain an **odd number** of hosts (`1`, `3`, or `5`) for `etcd` quorum.
 * **Workers (`rke2_agents`):** Any number of worker nodes.
-* **Access:** Passwordless SSH with `sudo` (`become: true`) privileges on all nodes.
+* **Access:** Passwordless SSH with `sudo` (`become: true`) privileges on all nodes, with host keys trusted by the Ansible controller.
 * **Load Balancer / VIP:** A TCP load balancer or floating VIP fronting ports `6443` (Kubernetes API) and `9345` (RKE2 supervisor API) across all `rke2_servers`.
 
 ---
@@ -80,7 +80,7 @@ all:
 ```
 
 ### 4. Configure Global Variables
-Set your target RKE2 release, HA API endpoint, network CIDRs, GitOps repositories, and break-glass admin usernames in `group_vars/all.yml`:
+Set your target RKE2 release, HA API endpoint, network CIDRs, GitOps repositories, and break-glass admin usernames in `group_vars/all.yml`. Replace the `OWNER/REPOSITORY` placeholders with the actual Git repository before provisioning:
 ```yaml
 ---
 # RKE2 Cluster Version & HA API Endpoint
@@ -90,12 +90,12 @@ rke2_setup_api_endpoint: "10.0.1.10"
 # Cluster Networking CIDRs (shared with rke2_prerequisites so firewall rules stay aligned)
 rke2_setup_pod_cidr: "10.42.0.0/16"
 rke2_setup_service_cidr: "10.43.0.0/16"
-rke2_prereqs_pod_cidr: "{{ rke2_setup_pod_cidr }}"
-rke2_prereqs_service_cidr: "{{ rke2_setup_service_cidr }}"
+rke2_prerequisites_pod_cidr: "{{ rke2_setup_pod_cidr }}"
+rke2_prerequisites_service_cidr: "{{ rke2_setup_service_cidr }}"
 
 # ArgoCD & Istio GitOps Settings
-argocd_setup_repo_url: "https://github.com"
-istio_setup_repo_url: "https://github.com"
+argocd_setup_repo_url: "https://github.com/OWNER/REPOSITORY.git"
+istio_setup_repo_url: "https://github.com/OWNER/REPOSITORY.git"
 istio_setup_manifests_path: "clusters/prod/istio-config"
 
 # Active Break-Glass Admin Usernames
@@ -124,8 +124,8 @@ Override any of these defaults in `group_vars/all.yml` or `host_vars/`:
 
 | Role | Variable | Default | Description |
 | :--- | :--- | :--- | :--- |
-| `rke2_prerequisites` | `rke2_prereqs_manage_firewall` | `true` | Configures UFW rules for RKE2, `etcd`, and Istio ports. |
-| `rke2_prerequisites` | `rke2_prereqs_enable_istio` | `true` | Opens Istio ports (`15008`, `15012`, `15017`, `15021`) and prepares RKE2 CNI paths. |
+| `rke2_prerequisites` | `rke2_prerequisites_manage_firewall` | `true` | Configures UFW rules for RKE2, `etcd`, and Istio ports. |
+| `rke2_prerequisites` | `rke2_prerequisites_enable_istio` | `true` | Opens Istio ports (`15008`, `15012`, `15017`, `15021`) and prepares RKE2 CNI paths. |
 | `rke2_tls` | `rke2_tls_local_ca_dir` | `./generated-ca` | Local controller directory storing generated Root, Server, and Client CAs (gitignored). |
 | `rke2_tls` | `rke2_tls_server_cert_days` | `365` | Validity period (in days) for API server serving TLS certificates. |
 | `rke2_setup` | `rke2_setup_version` | `"v1.31.4+rke2r1"` | Pinned RKE2 version installed across all nodes. |
